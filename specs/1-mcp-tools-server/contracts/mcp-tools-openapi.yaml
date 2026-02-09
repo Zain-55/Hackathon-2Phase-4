@@ -1,0 +1,224 @@
+openapi: 3.0.3
+info:
+  title: MCP Tools Server for Todo AI Chatbot
+  description: MCP (Model Context Protocol) tools server that exposes task management capabilities for the OpenAI Agents SDK
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000
+    description: Development server
+  - url: https://api.todo-chatbot.com
+    description: Production server
+
+paths:
+  /mcp:
+    post:
+      summary: Execute MCP tool
+      description: Execute one of the available MCP tools for task management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tool:
+                  type: string
+                  enum: [add_task, list_tasks, complete_task, delete_task, update_task]
+                  description: Name of the tool to execute
+                params:
+                  type: object
+                  description: Parameters for the tool
+              required:
+                - tool
+                - params
+            examples:
+              add_task_example:
+                summary: Add a new task
+                value:
+                  tool: add_task
+                  params:
+                    user_id: "user_123"
+                    title: "Buy groceries"
+                    description: "Need to buy milk and bread"
+              list_tasks_example:
+                summary: List all tasks for a user
+                value:
+                  tool: list_tasks
+                  params:
+                    user_id: "user_123"
+      responses:
+        '200':
+          description: Tool executed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                oneOf:
+                  - $ref: '#/components/schemas/AddTaskResponse'
+                  - $ref: '#/components/schemas/ListTasksResponse'
+                  - $ref: '#/components/schemas/CompleteTaskResponse'
+                  - $ref: '#/components/schemas/DeleteTaskResponse'
+                  - $ref: '#/components/schemas/UpdateTaskResponse'
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - user not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - user not authorized to access this resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found - resource does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    AddTaskResponse:
+      type: object
+      properties:
+        task_id:
+          type: integer
+          description: ID of the created task
+        status:
+          type: string
+          enum: [success]
+        title:
+          type: string
+          description: Title of the created task
+        description:
+          type: string
+          description: Description of the created task
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the task was created
+      required:
+        - task_id
+        - status
+        - title
+        - created_at
+
+    ListTasksResponse:
+      type: array
+      items:
+        type: object
+        properties:
+          task_id:
+            type: integer
+            description: ID of the task
+          title:
+            type: string
+            description: Title of the task
+          description:
+            type: string
+            description: Description of the task
+          status:
+            type: string
+            enum: [pending, completed]
+            description: Current status of the task
+          created_at:
+            type: string
+            format: date-time
+            description: Timestamp when the task was created
+        required:
+          - task_id
+          - title
+          - status
+          - created_at
+
+    CompleteTaskResponse:
+      type: object
+      properties:
+        task_id:
+          type: integer
+          description: ID of the completed task
+        status:
+          type: string
+          enum: [completed]
+        message:
+          type: string
+          description: Confirmation message
+      required:
+        - task_id
+        - status
+        - message
+
+    DeleteTaskResponse:
+      type: object
+      properties:
+        task_id:
+          type: integer
+          description: ID of the deleted task
+        status:
+          type: string
+          enum: [deleted]
+        message:
+          type: string
+          description: Confirmation message
+      required:
+        - task_id
+        - status
+        - message
+
+    UpdateTaskResponse:
+      type: object
+      properties:
+        task_id:
+          type: integer
+          description: ID of the updated task
+        status:
+          type: string
+          enum: [success]
+        title:
+          type: string
+          description: Updated title of the task
+        description:
+          type: string
+          description: Updated description of the task
+        updated_status:
+          type: string
+          enum: [pending, completed]
+          description: Updated status of the task
+      required:
+        - task_id
+        - status
+        - title
+        - updated_status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error message
+        status_code:
+          type: integer
+          description: HTTP status code
+      required:
+        - error
+        - status_code
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: JWT token from Better Auth system
